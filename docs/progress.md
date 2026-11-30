@@ -127,3 +127,25 @@ Updated at the end of each session.
   giving the model each passage's context line (first run: 92% / 78% / 44% / 100%). $0.035
   total. Step 7 complete.
 - Next: roadmap step 8, React UI.
+
+## 2026-11-04
+- Step 8, React UI (React 19 + Vite + TypeScript + Tailwind v4, TanStack Query, types generated
+  from the FastAPI OpenAPI schema):
+  - 8a (PR #17): app shell, documents page (stats, upload with duplicate detection, filters,
+    search, live status polling); list API returns number, supplier and amount.
+  - 8b (PR #19): document review page: react-pdf viewer with provenance highlights (hover or
+    click a field), open findings outlined in red, unverified / unconvertible fields flagged,
+    inline corrections (raw value kept, checks re-run), correction history.
+  - 8c (PR #20): findings inbox: status tabs, type filters, exact money at risk (BigInt, sum
+    of absolute impacts), resolve / dismiss / reopen.
+  - 8d (branch `feat/ask-chat`): Ask page: suggested questions, answers with source cards,
+    the cited passage shown on the PDF beside the chat, totals as figures, document links;
+    chat history per workspace survives leaving the page (answers arriving later included).
+  - Demo data: `load_dataset` now also uploads the 15 supplier agreements (processing them cost
+    $0.0068); new `python -m backend.app.pipeline.reindex --owner demo` rebuilds search chunks
+    from stored parses and extractions (no parsing, no LLM) - used for the 25 demo documents
+    processed before search existed.
+  - Spend this session ~$0.009 (agreements + a few test questions); total ~$2.11 of $5.
+- Noticed: answer citations point at a section's heading box, not the whole section; the model
+  sometimes states facts from passages it did not cite (answer-v1 limit, for the advanced stage).
+- Next: step 9, Docker Compose + GitHub Actions.
