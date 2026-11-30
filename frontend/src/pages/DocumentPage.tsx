@@ -25,6 +25,7 @@ import { StatusBadge } from "../components/StatusBadge";
 import { allFields, buildFields, findingPath, LINE_COLUMNS, type FieldView } from "../lib/fields";
 import { docTypeLabel, formatMoney, formatRelative, humanise } from "../lib/format";
 import { useOwner } from "../lib/owner";
+import { useDocumentFile } from "../lib/useDocumentFile";
 
 function useDocument(id: string) {
   return useQuery({
@@ -38,22 +39,10 @@ function useDocument(id: string) {
   });
 }
 
-function useFile(id: string) {
-  return useQuery({
-    queryKey: ["document-file", id],
-    queryFn: async () => {
-      const response = await fetch(`/api/documents/${id}/file`, { headers: { "X-Owner-Id": apiOwner() } });
-      if (!response.ok) throw new Error("file not available");
-      return new Uint8Array(await response.arrayBuffer());
-    },
-    staleTime: Infinity,
-  });
-}
-
 export function DocumentPage() {
   const { id = "" } = useParams();
   const doc = useDocument(id);
-  const file = useFile(id);
+  const file = useDocumentFile(id);
   const [active, setActive] = useState<string | null>(null); // clicked field path
   const [hover, setHover] = useState<string | null>(null);
 

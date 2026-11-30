@@ -195,6 +195,25 @@ def _store_result(session: Session, document: DocumentRow, raw: ExtractedDocumen
     session.flush()
 
 
+def reindex_document(session: Session, document: DocumentRow, embedder: Embedder) -> int:
+    """Rebuild a processed document's search chunks from its stored parse and its (corrected)
+    latest extraction: no parsing and no LLM call. For documents processed before search
+    existed, or after the chunking changes. Returns the number of chunks (0 if the document
+    has not been processed)."""
+    parse = session.scalars(
+        select(ParseRow)
+        .where(ParseRow.document_id == document.id)
+        .order_by(ParseRow.created_at.desc())
+        .limit(1)
+    ).first()
+    extraction = _latest_extraction(session, document.id)
+    if parse is None or extraction is None:
+        return 0
+    parsed = ParsedDocument.model_validate(parse.data)
+    raw = corrected_extraction(session, extraction)
+    return index_document(session, document, parsed, embedder, context=_context(raw))
+
+
 def _context(raw: ExtractedDocument) -> str | None:
     """Context line for search chunks from the extraction; None lets the chunker use the
     document's own first lines (right for agreements and other text documents)."""

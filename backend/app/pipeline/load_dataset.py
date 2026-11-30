@@ -45,6 +45,17 @@ def main(argv: Sequence[str] | None = None) -> int:
                 )
                 queued += job is not None
                 skipped += job is None
+        # Supplier agreements (no scans): the corpus the Ask page searches.
+        for entry in manifest.get("agreements", []):
+            _, job = ingest_file(
+                session,
+                args.owner,
+                entry["file"],
+                (args.dataset / entry["file"]).read_bytes(),
+                storage_root,
+            )
+            queued += job is not None
+            skipped += job is None
         session.commit()
     print(f"queued {queued} documents for owner {args.owner!r} ({skipped} already uploaded)")
     return 0

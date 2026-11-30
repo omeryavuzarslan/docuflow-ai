@@ -4,7 +4,7 @@ no Docling, no API calls, no cost."""
 from pathlib import Path
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from backend.app.db.models import DiscrepancyRow, DocumentRow, ExtractionRow, InvoiceRow, JobRow
@@ -183,5 +183,26 @@ def test_processed_documents_are_searchable_and_agreements_need_no_review(
         select(ChunkRow.document_id).where(ChunkRow.document_id == agreement.id)
     ).first()
     assert world.services.embedder is not None
+    hits = search(session, OWNER, "set-003-inv-1", world.services.embedder, k=1)
+    assert hits[0].document_id == invoice.id
+
+
+def test_reindex_rebuilds_chunks_from_stored_parse_without_llm_calls(
+    session: Session, world: FakeWorld
+) -> None:
+    from backend.app.db.models import ChunkRow
+    from backend.app.pipeline.process import reindex_document
+    from backend.app.rag.retrieve import search
+
+    invoice, _ = ingest_file(session, OWNER, "inv.pdf", fake_pdf("set-003-inv-1"), world.root)
+    queued, _ = ingest_file(session, OWNER, "po.pdf", fake_pdf("set-003-po"), world.root)
+    process_document(session, invoice.id, OWNER, world.services)
+    session.execute(delete(ChunkRow).where(ChunkRow.document_id == invoice.id))
+    calls = world.calls
+
+    assert world.services.embedder is not None
+    assert reindex_document(session, invoice, world.services.embedder) > 0
+    assert reindex_document(session, queued, world.services.embedder) == 0  # not processed yet
+    assert world.calls == calls  # no LLM call
     hits = search(session, OWNER, "set-003-inv-1", world.services.embedder, k=1)
     assert hits[0].document_id == invoice.id
